@@ -123,6 +123,13 @@ class engagement_simulation_service {
 
         // Only create engagement if there's some activity
         if (likes > 0 || comments > 0 || shares > 0 || clicks > 0) {
+          // Use UTC methods to ensure consistency regardless of server timezone
+          const utcHour = now.getUTCHours();
+          // Convert day_of_week: Monday=0, Tuesday=1, ..., Sunday=6
+          // JavaScript getUTCDay() returns: Sunday=0, Monday=1, ..., Saturday=6
+          const utcDay = now.getUTCDay();
+          const dayOfWeek = utcDay === 0 ? 6 : utcDay - 1; // Convert Sunday (0) to 6, others shift by -1
+          
           engagements_to_create.push({
             post_id: post._id,
             user_id: post.user_id,
@@ -135,8 +142,8 @@ class engagement_simulation_service {
               clicks,
               impressions,
             },
-            hour_of_day: now.getHours(),
-            day_of_week: now.getDay(),
+            hour_of_day: utcHour,
+            day_of_week: dayOfWeek,
           });
         }
       }
@@ -269,8 +276,8 @@ class engagement_simulation_service {
   private calculate_engagement_multiplier(current_time: Date, post_published_at: Date): number {
     let multiplier = 1.0;
 
-    // Time of day factor (more engagement during 9am-5pm)
-    const hour = current_time.getHours();
+    // Time of day factor (more engagement during 9am-5pm UTC)
+    const hour = current_time.getUTCHours();
     if (hour >= 9 && hour <= 17) {
       multiplier *= 1.5; // Peak hours
     } else if (hour >= 6 && hour <= 8) {
@@ -282,8 +289,10 @@ class engagement_simulation_service {
     }
 
     // Day of week factor (less engagement on weekends)
-    const day_of_week = current_time.getDay();
-    if (day_of_week === 0 || day_of_week === 6) {
+    // Convert to our format: Monday=0, Tuesday=1, ..., Sunday=6
+    const utcDay = current_time.getUTCDay();
+    const day_of_week = utcDay === 0 ? 6 : utcDay - 1; // Convert Sunday (0) to 6, others shift by -1
+    if (day_of_week === 5 || day_of_week === 6) { // Saturday (5) or Sunday (6)
       multiplier *= 0.6; // Weekend
     } else {
       multiplier *= 1.2; // Weekday

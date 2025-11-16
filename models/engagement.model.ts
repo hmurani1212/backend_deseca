@@ -113,8 +113,12 @@ engagement_schema.index({platform: 1}); // For admin platform queries
 engagement_schema.pre('save',function(this: IEngagement,next) {
   if(this.isNew||this.isModified('timestamp')) {
     const date=new Date((this as any).timestamp);
-    (this as any).hour_of_day=date.getHours();
-    (this as any).day_of_week=date.getDay();
+    // Use UTC methods to ensure consistency regardless of server timezone
+    (this as any).hour_of_day=date.getUTCHours();
+    // Convert day_of_week: Monday=0, Tuesday=1, ..., Sunday=6
+    // JavaScript getUTCDay() returns: Sunday=0, Monday=1, ..., Saturday=6
+    const utcDay=date.getUTCDay();
+    (this as any).day_of_week=utcDay===0?6:utcDay-1; // Convert Sunday (0) to 6, others shift by -1
   }
   next();
 });

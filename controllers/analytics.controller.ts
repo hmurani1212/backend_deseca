@@ -318,7 +318,7 @@ class analytics_controller {
       const formatted_optimal_times = optimal_posting_times.map(opt => ({
         day_of_week: opt.day_of_week,
         hour: opt.hour,
-        day_name: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][opt.day_of_week],
+        day_name: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][opt.day_of_week],
         average_engagement: Math.round(opt.average_engagement * 100) / 100,
         confidence_score: Math.round(opt.confidence_score * 100) / 100,
       }));
