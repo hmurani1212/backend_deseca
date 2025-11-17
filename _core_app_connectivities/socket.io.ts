@@ -44,11 +44,32 @@ class SocketIOServerManager {
     // CORS configuration for Socket.IO
     const cors_origins = process.env.CORS_ORIGIN 
       ? process.env.CORS_ORIGIN.split(',').map(origin => origin.trim())
-      : ['http://localhost:3000', 'http://localhost:3001'];
+      : [
+          'http://localhost:3000', 
+          'http://localhost:3001',
+          'https://frontend-deseca-git-main-hmurani1212s-projects.vercel.app',
+          'https://frontend-deseca.vercel.app'
+        ];
 
     this.io = new SocketIOServer(http_server, {
       cors: {
-        origin: cors_origins,
+        origin: (origin, callback) => {
+          // Allow requests with no origin
+          if (!origin) {
+            return callback(null, true);
+          }
+          
+          // Check if origin is in allowed list
+          if (cors_origins.includes(origin) || cors_origins.includes('*')) {
+            callback(null, true);
+          } else {
+            // Allow Vercel preview deployments (for development/testing)
+            if (origin.includes('.vercel.app') && origin.includes('frontend-deseca')) {
+              return callback(null, true);
+            }
+            callback(new Error('Not allowed by CORS'));
+          }
+        },
         methods: ['GET', 'POST'],
         credentials: true,
       },

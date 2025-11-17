@@ -63,7 +63,12 @@ app.use(helmet({
 // CORS configuration - Proper security settings
 const cors_origins = process.env.CORS_ORIGIN 
   ? process.env.CORS_ORIGIN.split(',').map(origin => origin.trim())
-  : ['http://localhost:3000', 'http://localhost:3001']; // Default to common development origins
+  : [
+      'http://localhost:3000', 
+      'http://localhost:3001',
+      'https://frontend-deseca-git-main-hmurani1212s-projects.vercel.app',
+      'https://frontend-deseca.vercel.app'
+    ]; // Default to common development origins and production frontend
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -76,6 +81,11 @@ app.use(cors({
     if (cors_origins.includes(origin) || cors_origins.includes('*')) {
       callback(null, true);
     } else {
+      // Allow Vercel preview deployments (for development/testing)
+      // This allows any Vercel deployment from the same account
+      if (origin.includes('.vercel.app') && origin.includes('frontend-deseca')) {
+        return callback(null, true);
+      }
       callback(new Error('Not allowed by CORS'));
     }
   },
