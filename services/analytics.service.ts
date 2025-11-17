@@ -1,6 +1,7 @@
 import { IEngagement, engagement_model } from '../models/engagement.model';
 import { IPost, post_model } from '../models/post.model';
 import cache_util from '../utils/cache.util';
+import date_util from '../utils/date.util';
 import mongoose from 'mongoose';
 
 interface IOptimalPostingTime {
@@ -142,11 +143,9 @@ class analytics_service {
       const start_time = Date.now();
       // console.log(`FILE: analytics.service.ts | calculate_optimal_posting_times | Calculating optimal posting times for role: ${user_role}`);
 
-      // EDGE CASE: Get last 30 days of engagement data
+      // EDGE CASE: Get last 30 days of engagement data using Pakistan time
       const days_back = 30;
-      const start_date = new Date();
-      start_date.setDate(start_date.getDate() - days_back);
-      start_date.setHours(0, 0, 0, 0);
+      const {start_date} = date_util.getDateRangePKTime(days_back);
 
       const RECENT_DAYS_WEIGHT = 7; // Days considered "recent" for 2x weighting
       const MIN_SAMPLE_SIZE = 2; // Minimum data points required for statistical validity
@@ -417,11 +416,11 @@ class analytics_service {
       // Calculate confidence scores and format results
       const formatted_results: IOptimalPostingTime[] = time_slot_results
         .map((slot: any) => {
-          const normalized_engagement = global_max_engagement_rate > 0
+        const normalized_engagement = global_max_engagement_rate > 0 
             ? slot.average_engagement / global_max_engagement_rate
-            : 0;
+          : 0;
           const sample_confidence = Math.min(1, slot.sample_size / 10);
-          const confidence_score = sample_confidence * normalized_engagement;
+        const confidence_score = sample_confidence * normalized_engagement;
 
           return {
             day_of_week: slot.day_of_week,
@@ -440,7 +439,7 @@ class analytics_service {
         }
         return b.confidence_score - a.confidence_score;
       });
-
+      
       const execution_time = Date.now() - start_time;
       // console.log(`FILE: analytics.service.ts | calculate_optimal_posting_times | Completed in ${execution_time}ms, found ${formatted_results.length} time slots`);
 
@@ -462,11 +461,9 @@ class analytics_service {
     try {
       // console.log(`FILE: analytics.service.ts | get_engagement_trends | Getting engagement trends for user: ${user_id}, role: ${user_role}`);
 
-      // Parse period (e.g., '7d', '30d', '90d')
+      // Parse period (e.g., '7d', '30d', '90d') and get date range using Pakistan time
       const days = parseInt(period.replace('d', ''), 10);
-      const end_date = new Date();
-      const start_date = new Date();
-      start_date.setDate(start_date.getDate() - days);
+      const {start_date,end_date} = date_util.getDateRangePKTime(days);
 
       const cache_key = `trends:user:${user_id}:${period}:${granularity}:${metric}:role:${user_role || 'user'}`;
       const ttl_seconds = 900; // 15 minutes

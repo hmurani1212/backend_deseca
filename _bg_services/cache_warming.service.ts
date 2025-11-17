@@ -81,8 +81,8 @@ class cache_warming_service {
       // console.log('FILE: cache_warming.service.ts | warm_cache | Starting cache warming process');
 
       // Get all active users (users who have created posts in the last 30 days)
-      const thirty_days_ago = new Date();
-      thirty_days_ago.setDate(thirty_days_ago.getDate() - 30);
+      // Note: This date is not used in the query below, but kept for potential future use
+      // const {start_date: thirty_days_ago} = date_util.getDateRangePKTime(30);
 
       // Find users who have posts created in the last 30 days
       const active_users = await user_model

@@ -43,7 +43,7 @@ const engagement_schema=new Schema<IEngagement>({
   timestamp: {
     type: Date,
     required: true,
-    default: Date.now,
+    default: () => new Date(), // Create Date object from current local time
   },
   platform: {
     type: String,
@@ -92,7 +92,7 @@ const engagement_schema=new Schema<IEngagement>({
   },
   created_at: {
     type: Date,
-    default: Date.now,
+    default: () => new Date(), // Create Date object from current local time
   },
 },{
   versionKey: false,
@@ -110,15 +110,31 @@ engagement_schema.index({user_id: 1,platform: 1}); // For platform performance a
 engagement_schema.index({platform: 1}); // For admin platform queries
 
 // Pre-save hook to set denormalized fields
+// Note: This hook only runs for .save(), not for insertMany()
+// For insertMany(), hour_of_day and day_of_week should be set manually
 engagement_schema.pre('save',function(this: IEngagement,next) {
+  // Ensure timestamp is set if not provided
+  if(!(this as any).timestamp) {
+    (this as any).timestamp=new Date();
+  }
+  
+  // Ensure created_at is set if not provided
+  if(this.isNew&&!(this as any).created_at) {
+    (this as any).created_at=new Date();
+  }
+  
+  // Calculate hour_of_day and day_of_week from timestamp
   if(this.isNew||this.isModified('timestamp')) {
-    const date=new Date((this as any).timestamp);
-    // Use UTC methods to ensure consistency regardless of server timezone
-    (this as any).hour_of_day=date.getUTCHours();
+    // Convert timestamp to Date object if it's a number (milliseconds) or already a Date
+    const timestamp=(this as any).timestamp;
+    const date=timestamp instanceof Date? timestamp:new Date(timestamp);
+    // Use local time methods to match user's timezone
+    // This ensures hour_of_day and day_of_week reflect local time, not UTC
+    (this as any).hour_of_day=date.getHours();
     // Convert day_of_week: Monday=0, Tuesday=1, ..., Sunday=6
-    // JavaScript getUTCDay() returns: Sunday=0, Monday=1, ..., Saturday=6
-    const utcDay=date.getUTCDay();
-    (this as any).day_of_week=utcDay===0?6:utcDay-1; // Convert Sunday (0) to 6, others shift by -1
+    // JavaScript getDay() returns: Sunday=0, Monday=1, ..., Saturday=6
+    const localDay=date.getDay();
+    (this as any).day_of_week=localDay===0?6:localDay-1; // Convert Sunday (0) to 6, others shift by -1
   }
   next();
 });

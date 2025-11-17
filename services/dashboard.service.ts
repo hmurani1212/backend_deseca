@@ -2,6 +2,7 @@ import {IPost,post_model} from '../models/post.model';
 import {IEngagement,engagement_model} from '../models/engagement.model';
 import analytics_service from './analytics.service';
 import cache_util from '../utils/cache.util';
+import date_util from '../utils/date.util';
 import mongoose from 'mongoose';
 
 interface IDashboardOverview {
@@ -53,15 +54,11 @@ class dashboard_service {
     user_role: string
   ): Promise<IDashboardOverview> {
     try {
-      const start_time=Date.now();
+      const start_time=date_util.getCurrentPKTime().getTime();
       // console.log(`FILE: dashboard.service.ts | calculate_dashboard_overview | User ID: ${user_id}, Role: ${user_role}`);
 
-      // Prepare date range for last 30 days
-      const end_date=new Date();
-      const start_date=new Date();
-      start_date.setDate(start_date.getDate()-30);
-      start_date.setHours(0,0,0,0);
-      end_date.setHours(23,59,59,999);
+      // Prepare date range for last 30 days using Pakistan time
+      const {start_date,end_date}=date_util.getDateRangePKTime(30);
 
       // Build base match queries
       const post_match: any=user_role==='admin'? {}:{user_id: new mongoose.Types.ObjectId(user_id)};
@@ -73,8 +70,8 @@ class dashboard_service {
 
       // OPTIMIZATION: Run all independent queries in parallel using Promise.all
       // Add timing for each query to identify bottlenecks
-      const query_timings: Record<string, number> = {};
-      
+      const query_timings: Record<string,number>={};
+
       const [
         post_counts_result,
         all_time_engagement_result,
@@ -86,8 +83,8 @@ class dashboard_service {
       ]=await Promise.all([
         // 1. Get post counts using aggregation (much faster than fetching all posts)
         (async () => {
-          const q_start = Date.now();
-          const result = await post_model.aggregate([
+          const q_start=date_util.getCurrentPKTime().getTime();
+          const result=await post_model.aggregate([
             {$match: post_match},
             {
               $group: {
@@ -96,14 +93,14 @@ class dashboard_service {
               }
             },
           ]);
-          query_timings['post_counts'] = Date.now() - q_start;
+          query_timings['post_counts']=date_util.getCurrentPKTime().getTime()-q_start;
           return result;
         })(),
 
         // 2. Get all-time engagement totals using aggregation
         (async () => {
-          const q_start = Date.now();
-          const result = await engagement_model.aggregate([
+          const q_start=date_util.getCurrentPKTime().getTime();
+          const result=await engagement_model.aggregate([
             {$match: engagement_match},
             {
               $group: {
@@ -117,14 +114,14 @@ class dashboard_service {
               }
             },
           ]);
-          query_timings['all_time_engagement'] = Date.now() - q_start;
+          query_timings['all_time_engagement']=date_util.getCurrentPKTime().getTime()-q_start;
           return result;
         })(),
 
         // 3. Get last 30 days engagement totals using aggregation
         (async () => {
-          const q_start = Date.now();
-          const result = await engagement_model.aggregate([
+          const q_start=date_util.getCurrentPKTime().getTime();
+          const result=await engagement_model.aggregate([
             {$match: engagement_30d_match},
             {
               $group: {
@@ -137,39 +134,40 @@ class dashboard_service {
               }
             },
           ]);
-          query_timings['last_30d_engagement'] = Date.now() - q_start;
+          query_timings['last_30d_engagement']=date_util.getCurrentPKTime().getTime()-q_start;
           return result;
         })(),
 
         // 4. Get engagement chart data (already optimized with aggregation)
         (async () => {
-          const q_start = Date.now();
-          const result = await analytics_service.get_engagement_trends(user_id,'30d','daily','engagement',user_role);
-          query_timings['engagement_chart'] = Date.now() - q_start;
+          const q_start=date_util.getCurrentPKTime().getTime();
+          const result=await analytics_service.get_engagement_trends(user_id,'30d','daily','engagement',user_role);
+          console.log('what is the result at this point',result)
+          query_timings['engagement_chart']=date_util.getCurrentPKTime().getTime()-q_start;
           return result;
         })(),
 
         // 5. Get platform performance
         (async () => {
-          const q_start = Date.now();
-          const result = await analytics_service.get_platform_performance(user_id,user_role);
-          query_timings['platform_performance'] = Date.now() - q_start;
+          const q_start=date_util.getCurrentPKTime().getTime();
+          const result=await analytics_service.get_platform_performance(user_id,user_role);
+          query_timings['platform_performance']=date_util.getCurrentPKTime().getTime()-q_start;
           return result;
         })(),
 
         // 6. Get top 5 posts
         (async () => {
-          const q_start = Date.now();
-          const result = await analytics_service.get_top_posts(user_id,5,user_role);
-          query_timings['top_posts'] = Date.now() - q_start;
+          const q_start=date_util.getCurrentPKTime().getTime();
+          const result=await analytics_service.get_top_posts(user_id,5,user_role);
+          query_timings['top_posts']=date_util.getCurrentPKTime().getTime()-q_start;
           return result;
         })(),
 
         // 7. Get optimal posting times
         (async () => {
-          const q_start = Date.now();
-          const result = await analytics_service.get_optimal_posting_times(user_id,user_role);
-          query_timings['optimal_posting_times'] = Date.now() - q_start;
+          const q_start=date_util.getCurrentPKTime().getTime();
+          const result=await analytics_service.get_optimal_posting_times(user_id,user_role);
+          query_timings['optimal_posting_times']=date_util.getCurrentPKTime().getTime()-q_start;
           return result;
         })(),
       ]);
@@ -234,7 +232,7 @@ class dashboard_service {
           .filter(post => post!==null);
       }
 
-      const execution_time=Date.now()-start_time;
+      const execution_time=date_util.getCurrentPKTime().getTime()-start_time;
       // console.log(`FILE: dashboard.service.ts | calculate_dashboard_overview | Completed in ${execution_time}ms`);
 
       return {
