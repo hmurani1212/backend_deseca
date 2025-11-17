@@ -13,8 +13,8 @@ const swagger_options: swaggerJsdoc.Options = {
     },
     servers: [
       {
-        url: `http://localhost:${process.env.PORT || 3000}`,
-        description: 'Development server',
+        url: `https://backenddeseca-production.up.railway.app/`,
+        description: 'Production server',
       },
     ],
     components: {

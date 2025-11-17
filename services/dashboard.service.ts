@@ -142,7 +142,7 @@ class dashboard_service {
         (async () => {
           const q_start=date_util.getCurrentPKTime().getTime();
           const result=await analytics_service.get_engagement_trends(user_id,'30d','daily','engagement',user_role);
-          console.log('what is the result at this point',result)
+          // console.log('what is the result at this point',result)
           query_timings['engagement_chart']=date_util.getCurrentPKTime().getTime()-q_start;
           return result;
         })(),
